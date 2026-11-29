@@ -133,3 +133,11 @@ def test_github_annotations_keep_json_output_valid(tmp_path, monkeypatch, capsys
     assert "::error title=glasspin drift::" in err
     assert main(["check", "-l", str(lock), "--env", "FERNWAY_RELEASE", "--", sys.executable, SERVER]) == 1
     assert "::error title=glasspin drift::" in capsys.readouterr().out
+
+
+def test_timeout_message_says_what_to_try(tmp_path, capsys):
+    code = main(["lock", "-l", str(tmp_path / "x.json"), "--timeout", "2", "--",
+                 sys.executable, "-c", "import time; time.sleep(30)"])
+    assert code == 2
+    err = capsys.readouterr().err
+    assert "didn't answer in time" in err and "--timeout" in err

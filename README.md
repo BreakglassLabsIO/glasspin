@@ -11,17 +11,29 @@ It is built for two jobs:
 
 glasspin runs entirely on your machine or CI runner. It sends nothing anywhere.
 
+## Install
+
+glasspin needs Python 3.10 or newer. Install it as a standalone command, so it doesn't share an environment with the server you're checking:
+
+```bash
+pipx install "git+https://github.com/BreakglassLabsIO/glasspin@v0.1.0"
+# or
+uv tool install "git+https://github.com/BreakglassLabsIO/glasspin@v0.1.0"
+```
+
+To run it once without installing: `uvx --from "git+https://github.com/BreakglassLabsIO/glasspin@v0.1.0" glasspin --version`. Inside a virtual environment, plain `pip install` with the same URL works too. To work on glasspin itself, clone the repository and run `pip install -e ".[test]"`.
+
 ## Quick start
 
 ```bash
-pip install "git+https://github.com/BreakglassLabsIO/glasspin@v0.1.0"   # Python 3.10+
-
 # 1. Pin the server as it is today (stdio: the launch command goes after --)
 glasspin lock -- python server.py
 
 # 2. In CI, compare the live server with the lockfile
 glasspin check -- python server.py
 ```
+
+`lock` writes `mcp-surface.lock.json` (choose another name with `-l`). Commit it next to the server's code.
 
 For a remote server, use `--url` and pass any headers it needs:
 
@@ -30,8 +42,6 @@ glasspin check --url https://mcp.example.com/mcp -H "Authorization: Bearer $MCP_
 ```
 
 Exit codes: `0` matches the lockfile, `1` drift or a lint finding at the threshold, `2` the check couldn't run.
-
-If a remote server refuses the connection, glasspin says which HTTP status it got (a 401 usually means a missing or expired token), since the MCP SDK reports every HTTP error the same way.
 
 ## Try the demo
 
@@ -56,6 +66,56 @@ DRIFT · 2 change(s) since the lockfile
 ```
 
 The poisoned text points at a path that doesn't exist, and the demo tools never read files.
+
+## Pinning servers you already run
+
+Whatever command starts a server goes after `--`. Pin the package version, so the lockfile describes one release and an upgrade becomes a deliberate step:
+
+```bash
+# npm packages, through npx
+glasspin lock -l filesystem.lock.json -- npx -y @modelcontextprotocol/server-filesystem@2.4.1 ~/notes
+
+# Python packages, through uvx
+glasspin lock -l time.lock.json --env TZ=UTC -- uvx mcp-server-time==2026.11.27
+
+# A server that needs settings: --env KEY=VALUE sets one, --env KEY copies it from your shell
+glasspin lock -l memory.lock.json --env MEMORY_FILE_PATH=./memory.json -- npx -y @modelcontextprotocol/server-memory@2.2.2
+```
+
+**From a client's config.** An entry in Claude Desktop's `claude_desktop_config.json`, or the `mcpServers` section of Cursor's `mcp.json`, already holds everything glasspin needs:
+
+```json
+"memory": {
+  "command": "npx",
+  "args": ["-y", "@modelcontextprotocol/server-memory@2.2.2"],
+  "env": { "MEMORY_FILE_PATH": "/Users/you/memory.json" }
+}
+```
+
+`command` and `args` go after `--`, and each `env` entry becomes `--env`:
+
+```bash
+glasspin lock -l memory.lock.json --env MEMORY_FILE_PATH=/Users/you/memory.json -- npx -y @modelcontextprotocol/server-memory@2.2.2
+```
+
+For several servers, put them in a `glasspin.toml` (see [Several servers at once](#several-servers-at-once)) with the same fields: `command = ["npx", "-y", "@modelcontextprotocol/server-memory@2.2.2"]` and `env = { MEMORY_FILE_PATH = "/Users/you/memory.json" }`.
+
+**Vetting an upgrade.** Before you move to a new release, check it against the lockfile from the one you approved:
+
+```bash
+glasspin check -l filesystem.lock.json -- npx -y @modelcontextprotocol/server-filesystem@2026.8.31 ~/notes
+```
+
+On our machine that reported 17 changes between those two releases, including tools added and removed. Read the diff, then re-lock if you accept it.
+
+## When a check fails
+
+1. **Read the diff.** It shows every changed field, with hidden characters made visible. `LINT` lines flag text worth a closer look.
+2. **Decide whether the change was intended.** In your own server, it should match a code change in the same pull request. In someone else's, it should match their release notes.
+3. **If it was, re-lock and commit:** `glasspin lock` with the same arguments, then commit the new lockfile. The lockfile's diff in the pull request is the record of the review.
+4. **If it wasn't,** don't merge or roll out that version, and find out where the change came from.
+
+`check` lints only the items that changed. Add `--lint-all` to lint everything on every run.
 
 ## What gets pinned
 
@@ -201,6 +261,15 @@ For servers that still use the older SSE transport, add `--transport sse`.
 
 Other tools in this space, such as Snyk Agent Scan (formerly Invariant's mcp-scan), scan the servers configured on a machine and also pin tool hashes. glasspin is deliberately narrow: a lockfile and a diff for one server, meant to live in that server's repository or rollout pipeline.
 
+## Troubleshooting
+
+- **"the server exited early".** Rerun with `--show-server-output` to see the server's own error. Most often it's a missing setting (pass it with `--env`) or a working directory it expects (`--cwd`).
+- **TimeoutError.** npx and uvx download the package the first time, which can take longer than the default 60 seconds. Use `--timeout 180`.
+- **Downloads fail behind a proxy or a corporate certificate.** Stdio servers start with the MCP SDK's minimal environment, so your proxy settings don't reach npx or uvx. Pass the ones they need, for example `--env HTTPS_PROXY --env NODE_EXTRA_CA_CERTS` for npx or `--env HTTPS_PROXY --env SSL_CERT_FILE` for uvx. `--inherit-env` passes your whole environment, including every token and key in it, so prefer naming variables, especially for servers you didn't write.
+- **The lockfile matches on your laptop but drifts in CI.** Some servers build their tool text from the machine they run on. mcp-server-time puts the local timezone into its descriptions and defaults, so a lockfile made in Los Angeles drifts on a UTC runner. Pin the setting in both places (`--env TZ=UTC`), or leave the field out with `--ignore`.
+- **HTTP 401 or 403 from a remote server.** glasspin names the status the server returned, since the MCP SDK reports every HTTP error the same way. Check the token you pass with `-H`, and remember that a server may show different tools to different tokens.
+- **Every option.** `glasspin lock --help`, and the same for `check`, `show`, `lint` and `diff`.
+
 ## Other commands
 
 ```bash
@@ -208,8 +277,6 @@ glasspin show -- python server.py          # print the captured surface as JSON
 glasspin lint -- python server.py          # lint without a lockfile
 glasspin diff old.lock.json new.lock.json  # compare two lockfiles offline
 ```
-
-Stdio servers get the MCP SDK's minimal environment. Use `--env KEY=VALUE` (or `--env KEY` to copy it from your shell), or `--inherit-env` to pass everything.
 
 ## License
 

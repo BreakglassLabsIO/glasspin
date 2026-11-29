@@ -270,8 +270,11 @@ def _describe_error(exc: BaseException, target: Target | None) -> str:
     detail: BaseException = exc
     while isinstance(detail, _GROUP) and detail.exceptions:
         detail = detail.exceptions[0]
-    msg = f"{type(detail).__name__}: {detail}"
-    if target is not None and target.command and "closed" in str(detail).lower():
+    msg = f"{type(detail).__name__}: {detail}".rstrip(": ")
+    if isinstance(detail, TimeoutError):
+        msg = ("TimeoutError: the server didn't answer in time. Launchers such as npx and uvx download the "
+               "package on first run: try a longer --timeout, and --show-server-output to see what it's doing")
+    elif target is not None and target.command and "closed" in str(detail).lower():
         msg += " (the server exited early; rerun with --show-server-output to see why)"
     elif target is not None and target.url and type(detail).__name__ == "MCPError":
         # The SDK hides the HTTP status behind a generic error; ask the server directly.
