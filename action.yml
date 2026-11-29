@@ -1,0 +1,36 @@
+name: glasspin
+description: Fail the build when an MCP server's tool surface no longer matches its lockfile.
+author: Breakglass Labs
+branding:
+  icon: lock
+  color: blue
+
+inputs:
+  args:
+    description: >-
+      Arguments for `glasspin check`, for example `--config glasspin.toml` or
+      `-- python server.py`. Split on spaces; quote nothing.
+    required: true
+  python-version:
+    description: Python version used to run glasspin.
+    default: "3.12"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install glasspin
+      shell: bash
+      run: python -m pip install --quiet "$GLASSPIN_PATH"
+      env:
+        GLASSPIN_PATH: ${{ github.action_path }}
+    - name: Check the MCP surface
+      shell: bash
+      # Passed through the environment rather than inlined, so the input can't inject shell syntax.
+      run: |
+        read -r -a ARGS <<< "$GLASSPIN_ARGS"
+        glasspin check "${ARGS[@]}"
+      env:
+        GLASSPIN_ARGS: ${{ inputs.args }}

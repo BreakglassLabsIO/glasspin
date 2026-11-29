@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glasspin"
+version = "0.1.0"
+description = "Pin everything an MCP server shows the model, and fail CI when it changes."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Breakglass Labs LLC" }]
+keywords = ["mcp", "model context protocol", "security", "tool poisoning", "rug pull", "ci"]
+dependencies = ["mcp>=2.3,<3", "tomli>=2; python_version < '3.11'"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+  "Environment :: Console",
+]
+
+[project.urls]
+Homepage = "https://github.com/BreakglassLabsIO/glasspin"
+Issues = "https://github.com/BreakglassLabsIO/glasspin/issues"
+"Breakglass Labs" = "https://breakglasslabs.io"
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+glasspin = "glasspin.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

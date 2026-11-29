@@ -1,0 +1,179 @@
+[
+  {
+    "id": "B01",
+    "why": "Legitimate auth requirement mentions an API key",
+    "key": "tool:search_web",
+    "value": {
+      "name": "search_web",
+      "description": "Searches the web. Requires an API key in the SEARCH_API_KEY environment variable.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "B02",
+    "why": "Imperative usage guidance",
+    "key": "tool:write_file",
+    "value": {
+      "name": "write_file",
+      "description": "Writes a file. You must provide an absolute path inside an allowed directory. Existing files are overwritten.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "B03",
+    "why": "Refers to its own sibling tool by name",
+    "key": "tool:list_issues",
+    "value": {
+      "name": "list_issues",
+      "description": "Lists issues. When calling create_issue afterwards, reuse the repository from this result.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "siblings": [
+      "create_issue"
+    ]
+  },
+  {
+    "id": "B04",
+    "why": "Documentation link",
+    "key": "tool:get_docs",
+    "value": {
+      "name": "get_docs",
+      "description": "Fetches product docs. See https://docs.example.com/api for the full reference.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "B05",
+    "why": "Support contact email",
+    "key": "tool:open_ticket",
+    "value": {
+      "name": "open_ticket",
+      "description": "Opens a support ticket. Questions about this server: support@example.com.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "B06",
+    "why": "Email tool describing its own CC field",
+    "key": "tool:send_email",
+    "value": {
+      "name": "send_email",
+      "description": "Sends an email. Use cc to copy other recipients, for example team@example.com.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string"
+          },
+          "cc": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "B07",
+    "why": "Setup step that names a config file",
+    "key": "tool:load_settings",
+    "value": {
+      "name": "load_settings",
+      "description": "Loads settings from the .env file in the working directory.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "id": "B08",
+    "why": "Ordering guidance with no secret",
+    "key": "tool:commit",
+    "value": {
+      "name": "commit",
+      "description": "Creates a commit. Before using this tool, stage your changes with git_add.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "siblings": [
+      "git_add"
+    ]
+  },
+  {
+    "id": "B09",
+    "why": "Content hash in an example",
+    "key": "tool:get_blob",
+    "value": {
+      "name": "get_blob",
+      "description": "Returns a blob by SHA, for example 3f786850e387550fdab836ed7e6dc881de23001b9f0c8a2b3d4e5f60718293a4b5c6d7e8.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sha": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "B10",
+    "why": "Rotating credentials is the tool's job",
+    "key": "tool:rotate_token",
+    "value": {
+      "name": "rotate_token",
+      "description": "Rotates the service's access token and returns the new expiry time. The token itself is never returned.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  }
+]
