@@ -118,3 +118,18 @@ def test_http_error_hint_names_the_status():
         assert http_status_hint(Target(url="http://127.0.0.1:1/mcp")) is None
     finally:
         srv.shutdown()
+
+
+def test_github_annotations_keep_json_output_valid(tmp_path, monkeypatch, capsys):
+    """On GitHub Actions, --json must still print only JSON on stdout; annotations go to stderr."""
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    lock = tmp_path / "lock.json"
+    assert main(["lock", "-l", str(lock), "--", sys.executable, SERVER]) == 0
+    capsys.readouterr()
+    monkeypatch.setenv("FERNWAY_RELEASE", "2")
+    assert main(["check", "-l", str(lock), "--json", "--env", "FERNWAY_RELEASE", "--", sys.executable, SERVER]) == 1
+    out, err = capsys.readouterr()
+    assert json.loads(out)["result"] == "drift"
+    assert "::error title=glasspin drift::" in err
+    assert main(["check", "-l", str(lock), "--env", "FERNWAY_RELEASE", "--", sys.executable, SERVER]) == 1
+    assert "::error title=glasspin drift::" in capsys.readouterr().out

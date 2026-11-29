@@ -153,15 +153,21 @@ def print_findings(findings: list[Finding]) -> None:
         print(f"  {f.severity.upper():<7} {_label(f.key)} · {f.path} · {f.message}")
 
 
-def _github(name: str, changes: list[Change], findings: list[Finding], threshold: int) -> None:
+def _gh_escape(text: str) -> str:
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _github(name: str, changes: list[Change], findings: list[Finding], threshold: int, as_json: bool = False) -> None:
+    """Print GitHub Actions error annotations. With --json they go to stderr, so stdout stays valid JSON."""
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
+    out = sys.stderr if as_json else sys.stdout
     prefix = f"{name}: " if name else ""
     for c in changes:
-        print(f"::error title=glasspin drift::{prefix}{c.kind} {_label(c.key)}")
+        print(f"::error title=glasspin drift::{_gh_escape(f'{prefix}{c.kind} {_label(c.key)}')}", file=out)
     for f in findings:
         if SEVERITY[f.severity] >= threshold:
-            print(f"::error title=glasspin lint::{prefix}{_label(f.key)} {f.path}: {f.message}")
+            print(f"::error title=glasspin lint::{_gh_escape(f'{prefix}{_label(f.key)} {f.path}: {f.message}')}", file=out)
 
 
 def _as_json(result: str, changes: list[Change], findings: list[Finding], extra: dict[str, Any]) -> dict[str, Any]:
@@ -208,7 +214,7 @@ def _report(changes: list[Change], findings: list[Finding], new_items: dict[str,
             print("FAIL: lint findings at or above the threshold.")
         else:
             print(pass_message)
-    _github(name, changes, findings, threshold)
+    _github(name, changes, findings, threshold, as_json)
     return (FAIL if result != "pass" else OK), payload
 
 
